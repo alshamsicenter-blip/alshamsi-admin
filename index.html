@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>إدارة مركز الشامسي</title>
+<style>
+:root{font-family:Tahoma,Arial,sans-serif;color:#172033;background:#f3f5f8}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:22px}
+.wrap{width:min(100%,480px)}.brand{text-align:center;margin-bottom:20px}
+.logo{width:64px;height:64px;border-radius:18px;background:#172b4d;color:#fff;display:grid;place-items:center;font-size:28px;font-weight:bold;margin:0 auto 12px}
+h1{font-size:23px;margin:0 0 7px}.muted{color:#687386;font-size:14px;line-height:1.8}
+.panel{background:#fff;border:1px solid #e2e7ef;border-radius:18px;padding:26px;box-shadow:0 12px 35px #172b4d12}
+label{display:block;font-size:14px;font-weight:bold;margin:16px 0 8px}
+input{width:100%;padding:14px;border:1px solid #cfd7e3;border-radius:10px;font:inherit;outline:none}
+input:focus{border-color:#315d99;box-shadow:0 0 0 3px #315d9918}
+button{width:100%;border:0;border-radius:10px;padding:14px;margin-top:20px;background:#172b4d;color:white;font:inherit;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.6;cursor:wait}.notice{display:none;margin-top:15px;padding:12px;border-radius:9px;font-size:13px;line-height:1.7}
+.error{display:block;background:#fff0f0;color:#a12626}.success{display:block;background:#edf8f0;color:#176b35}
+.dashboard{display:none}.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.pill{background:#edf3fb;color:#244a7a;padding:7px 11px;border-radius:30px;font-size:12px}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px}
+.tile{border:1px solid #e2e7ef;border-radius:12px;padding:16px;background:#fafbfd}
+.tile strong{display:block;margin-bottom:6px}.tile small{color:#687386;line-height:1.7}
+.logout{background:#eef1f5;color:#26354c;margin-top:18px}
+.footer{text-align:center;margin-top:15px;color:#8791a1;font-size:11px}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="brand">
+    <div class="logo">ش</div>
+    <h1>إدارة مركز الشامسي</h1>
+    <div class="muted">بوابة الإدارة والموظفين</div>
+  </header>
+
+  <section class="panel" id="loginPanel">
+    <h2 style="font-size:19px;margin:0">تسجيل الدخول</h2>
+    <p class="muted">استخدم البريد الإلكتروني وكلمة المرور المسجلين في حساب المركز.</p>
+    <form id="loginForm">
+      <label for="email">البريد الإلكتروني</label>
+      <input id="email" type="email" autocomplete="username" required placeholder="name@example.com">
+      <label for="password">كلمة المرور</label>
+      <input id="password" type="password" autocomplete="current-password" required placeholder="كلمة المرور">
+      <button id="loginButton" type="submit">دخول إلى النظام</button>
+    </form>
+    <div id="loginNotice" class="notice" role="status"></div>
+  </section>
+
+  <section class="panel dashboard" id="dashboard">
+    <div class="top">
+      <div>
+        <h2 style="font-size:19px;margin:0 0 6px">مرحباً بك</h2>
+        <div class="muted" id="staffName"></div>
+      </div>
+      <span class="pill" id="rolePill"></span>
+    </div>
+    <p class="muted" style="margin-top:18px">تم التحقق من حسابك وصلاحياته بنجاح. هذه بوابة الدخول الأولية، وسيتم ربط أقسام التشغيل بها بعد اختبار تسجيل الدخول.</p>
+    <div class="cards">
+      <div class="tile"><strong>ملفات السيارات</strong><small>إدارة بيانات المركبات والعملاء.</small></div>
+      <div class="tile"><strong>التسعيرات</strong><small>إنشاء التسعيرات ومراجعتها.</small></div>
+      <div class="tile"><strong>الفواتير</strong><small>متابعة الفواتير وحالات السداد.</small></div>
+      <div class="tile"><strong>سجل العمليات</strong><small>متاح للمدير حسب الصلاحيات.</small></div>
+    </div>
+    <button class="logout" id="logoutButton" type="button">تسجيل الخروج</button>
+    <div id="dashNotice" class="notice" role="status"></div>
+  </section>
+  <div class="footer">مركز الشامسي لصيانة السيارات</div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(() => {
+  const SUPABASE_URL = "https://woxjzunzkjgdnasesvnv.supabase.co";
+  // Publishable key: public browser key. Database access is governed by Supabase RLS.
+  const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_MbCbKlhymlQ0M90DfeHZGg_FaEiKv4n";
+  const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+  const loginPanel = document.getElementById("loginPanel");
+  const dashboard = document.getElementById("dashboard");
+  const form = document.getElementById("loginForm");
+  const loginButton = document.getElementById("loginButton");
+  const loginNotice = document.getElementById("loginNotice");
+  const dashNotice = document.getElementById("dashNotice");
+
+  function message(el, text, type) {
+    el.textContent = text;
+    el.className = "notice " + type;
+  }
+  function showLogin() {
+    dashboard.style.display = "none";
+    loginPanel.style.display = "block";
+  }
+  function showDashboard(profile) {
+    loginPanel.style.display = "none";
+    dashboard.style.display = "block";
+    document.getElementById("staffName").textContent = profile.full_name || "موظف المركز";
+    document.getElementById("rolePill").textContent =
+      profile.role === "manager" ? "مدير النظام" : "موظف";
+  }
+
+  async function verifyAndShow(user) {
+    const { data: profile, error } = await client
+      .from("staff_profiles")
+      .select("full_name, role, active")
+      .eq("user_id", user.id)
+      .maybeSingle();
+
+    if (error) {
+      await client.auth.signOut();
+      showLogin();
+      message(loginNotice, "تعذر التحقق من صلاحيات الحساب: " + error.message, "error");
+      return;
+    }
+    if (!profile || profile.active !== true) {
+      await client.auth.signOut();
+      showLogin();
+      message(loginNotice, "هذا الحساب غير مفعّل للدخول إلى نظام المركز. راجع المدير.", "error");
+      return;
+    }
+    showDashboard(profile);
+  }
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    loginButton.disabled = true;
+    loginButton.textContent = "جارٍ التحقق...";
+    loginNotice.className = "notice";
+    const email = document.getElementById("email").value.trim();
+    const password = document.getElementById("password").value;
+    const { data, error } = await client.auth.signInWithPassword({ email, password });
+    if (error) {
+      message(loginNotice, "تعذر تسجيل الدخول. تحقق من البريد وكلمة المرور. " + error.message, "error");
+    } else if (data.user) {
+      await verifyAndShow(data.user);
+    }
+    loginButton.disabled = false;
+    loginButton.textContent = "دخول إلى النظام";
+  });
+
+  document.getElementById("logoutButton").addEventListener("click", async () => {
+    const { error } = await client.auth.signOut();
+    if (error) {
+      message(dashNotice, "تعذر تسجيل الخروج: " + error.message, "error");
+      return;
+    }
+    showLogin();
+    message(loginNotice, "تم تسجيل الخروج.", "success");
+  });
+
+  client.auth.getSession().then(({ data, error }) => {
+    if (error) {
+      message(loginNotice, "تعذر استعادة الجلسة: " + error.message, "error");
+      return;
+    }
+    if (data.session?.user) verifyAndShow(data.session.user);
+  });
+})();
+</script>
+</body>
+</html>
