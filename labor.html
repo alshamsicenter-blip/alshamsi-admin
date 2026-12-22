@@ -61,13 +61,20 @@
   </div>
   <small id="rateVinStatus" class="vin-status" role="status">يدعم VIN من 17 خانة وأرقام الشاصي اليابانية؛ سيعرض بيانات السيارة والأسعار المناسبة، وقد يلزم مفتاح عالمي لبعض مواصفات الخليج.</small>
   <div id="rateVinVehicleInfo" class="hint hidden" style="margin:10px 0 0"></div>
+  <div class="no-print" style="border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:12px;background:#f8fbfd">
+   <b style="font-size:13px">صور السيارة لهذا البحث</b>
+   <div style="font-size:11px;color:var(--muted);margin:5px 0 9px">أدخل رقم الهيكل أو اللوحة أولاً، ثم اختر الصور من الملفات أو التقطها بالكاميرا. ستُربط بآخر تسعيرة محفوظة لهذه السيارة.</div>
+   <div style="display:flex;gap:7px;flex-wrap:wrap"><button class="btn small" type="button" id="rateCarPhotosPickBtn">⬆ اختيار صور من الملفات</button><button class="btn small" type="button" id="rateCarPhotosCameraBtn">📷 تصوير بالكاميرا</button></div>
+   <input id="rateCarPhotosInput" type="file" accept="image/*" multiple hidden><input id="rateCarPhotosCameraInput" type="file" accept="image/*" capture="environment" multiple hidden>
+   <small id="rateCarPhotosStatus" class="vin-status">لم يتم اختيار صور.</small>
+  </div>
  </div>
  <div class="filters no-print"><div class="search-wrap"><span class="search-icon">⌕</span><input class="search" id="rateSearch" placeholder="ابحث بالكود أو العمل أو الموديل..."></div><div class="field" style="max-width:190px"><select id="rateMakeFilter"><option value="">كل الشركات</option></select></div><div class="field" style="max-width:170px"><select id="rateCategoryFilter"><option value="">كل الأقسام</option></select></div><button class="btn" id="exportRatesCsv">تصدير الأجور Excel/CSV</button><button class="btn primary" id="printRatesBtn">طباعة دليل الأجور الرسمي</button></div>
  <div class="table-wrap"><table><thead><tr><th>الكود</th><th>العمل</th><th>الشركة</th><th>الموديل</th><th>السنة</th><th>عدد السلندرات</th><th>قبل الخصم</th><th>نسبة الخصم</th><th>بعد الخصم / السعر المعتمد</th><th>مصدر السعر</th><th>ملاحظات السعر</th><th class="no-print">إضافة إلى التسعيرة / الإجراءات</th></tr></thead><tbody id="ratesBody"></tbody></table></div>
 </section>
 <section id="quoteView" class="panel hidden">
  <div class="panel-head"><div><h2>كشف أجور سيارة محددة</h2><p>أدخل بيانات السيارة ورقم الهيكل واللوحة، ثم أضف أعمال الصيانة واطبع كشف الأجور.</p></div><button class="btn no-print" id="clearQuoteBtn">تسعيرة جديدة</button></div>
-  <div id="quoteQrPanel" style="display:flex;align-items:center;gap:14px;border:1px solid #cbd5e1;border-radius:12px;background:#f8fbfd;padding:12px;margin:0 0 15px"><img id="quoteQrImage" alt="QR التسعيرة" style="width:112px;height:112px;object-fit:contain;background:white;border:1px solid #e2e8f0;border-radius:8px"><div><b>رمز QR الخاص بالتسعيرة</b><div id="quoteQrCaption" class="muted" style="font-size:12px;line-height:1.8">يتحدث الرمز تلقائياً حسب رقم التسعيرة وبيانات السيارة، وبعد الحفظ يفتح سجل التسعيرة مباشرة.</div></div></div>
+  <div id="quoteQrPanel" style="display:flex;align-items:center;gap:14px;border:1px solid #cbd5e1;border-radius:12px;background:#f8fbfd;padding:12px;margin:0 0 15px"><img id="quoteQrImage" alt="QR رفع صور التسعيرة من الجوال" style="width:112px;height:112px;object-fit:contain;background:white;border:1px solid #e2e8f0;border-radius:8px"><div><b>رمز رفع صور السيارة من الجوال</b><div id="quoteQrCaption" class="muted" style="font-size:12px;line-height:1.8">بعد حفظ التسعيرة امسح الرمز لفتح صفحة رفع الصور الخاصة بها.</div></div></div>
  <div class="no-print" style="border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:16px;background:#fbfcfe">
   <h3 style="font-size:15px;margin:0 0 12px">معلومات السيارة والعميل</h3>
   <div class="form-grid">
@@ -95,8 +102,9 @@
   <div style="border:1px solid #cbd5e1;border-radius:12px;padding:13px;margin-top:14px;background:#f8fbfd">
    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
     <div><b style="font-size:14px;color:var(--navy)">صور السيارة المرتبطة بالتسعيرة</b><div style="font-size:11px;color:var(--muted);margin-top:5px">اختر صور السيارة هنا. عند حفظ التسعيرة ستُرفع الصور وتُربط تلقائياً بملف السيارة ورقم الهيكل واللوحة ورقم هذه التسعيرة.</div></div>
-    <button class="btn primary" type="button" id="quoteCarPhotosBtn">📷 تحميل صورة / صور السيارة</button>
+    <div style="display:flex;gap:7px;flex-wrap:wrap"><button class="btn primary" type="button" id="quoteCarPhotosPickBtn">⬆ اختيار صور من الملفات</button><button class="btn" type="button" id="quoteCarPhotosCameraBtn">📷 تصوير بالكاميرا</button></div>
     <input id="quoteCarPhotosInput" type="file" accept="image/*" multiple hidden>
+    <input id="quoteCarPhotosCameraInput" type="file" accept="image/*" capture="environment" multiple hidden>
    </div>
    <div id="quoteCarPhotosPreview" class="vin-status" style="margin-top:10px">لم يتم اختيار صور السيارة بعد.</div>
   </div>
@@ -1208,9 +1216,8 @@ function quoteQrTarget(savedRecord){
  return savedRecord?.uploadUrl||'';
 }
 function printQuoteQrTarget(savedRecord){
- if(savedRecord?.quoteId)return new URL('archive.html?quote='+encodeURIComponent(savedRecord.quoteId),location.href).href;
- const v=quoteVehicle(),qno=savedRecord?.quoteNo||$('quoteNumber')?.value||ensureActiveQuoteNumber();
- return ['SHAMSILABOR',qno,'VIN='+(v.vin||''),'PLATE='+(v.plate||''),'MAKE='+(v.make||''),'MODEL='+(v.model||''),'YEAR='+(v.year||'')].join('|');
+ if(!savedRecord?.quoteId)return '';
+ return new URL('quote-view.html?quote='+encodeURIComponent(savedRecord.quoteId),location.href).href;
 }
 function qrImageUrl(value,size=180){return 'https://api.qrserver.com/v1/create-qr-code/?size='+size+'x'+size+'&margin=8&data='+encodeURIComponent(value)}
 function updateQuoteQr(savedRecord){
@@ -1399,6 +1406,36 @@ function wireVinImageTools(prefix,targetInputId,statusId,searchHandler){
  if(uploadInput)uploadInput.addEventListener('change',handler);
 }
 
+// Vehicle photos from the rates-by-car screen: attach to the latest saved quote for this VIN/plate.
+let pendingRateCarPhotos=[];
+$('rateCarPhotosPickBtn').addEventListener('click',()=>$('rateCarPhotosInput').click());
+$('rateCarPhotosCameraBtn').addEventListener('click',()=>$('rateCarPhotosCameraInput').click());
+async function uploadRateCarPhotos(files){
+ const chosen=[...(files||[])].filter(f=>f.type.startsWith('image/'));
+ if(!chosen.length)return;
+ const vin=$('rateVin').value.trim().toUpperCase(),plate=$('rateVinPlate')?.value?.trim()||'';
+ if(!vin&&!plate){$('rateCarPhotosStatus').textContent='أدخل رقم الهيكل أو رقم اللوحة وابحث عن السيارة أولاً.';return;}
+ $('rateCarPhotosStatus').textContent='جارٍ تحديد ملف السيارة والتسعيرة...';
+ const {data:sessionData}=await laborDb.auth.getSession();if(!sessionData?.session){$('rateCarPhotosStatus').textContent='سجّل دخول موظف المركز أولاً.';return;}
+ let vehicleQuery=laborDb.from('admin_vehicles').select('id').limit(1);
+ if(vin)vehicleQuery=vehicleQuery.eq('vin',vin);else vehicleQuery=vehicleQuery.eq('plate',plate);
+ const {data:vehicle,error:vehicleError}=await vehicleQuery.maybeSingle();
+ if(vehicleError||!vehicle){$('rateCarPhotosStatus').textContent='لم يتم العثور على ملف السيارة. احفظ تسعيرة لها أولاً.';return;}
+ const {data:quote,error:quoteError}=await laborDb.from('admin_quotes').select('id').eq('vehicle_id',vehicle.id).order('created_at',{ascending:false}).limit(1).maybeSingle();
+ if(quoteError||!quote){$('rateCarPhotosStatus').textContent='لا توجد تسعيرة محفوظة لهذه السيارة لربط الصور بها. أنشئ تسعيرة أولاً.';return;}
+ for(const file of chosen){
+  if(file.size>12*1024*1024){$('rateCarPhotosStatus').textContent='حجم الصورة يتجاوز 12MB: '+file.name;return;}
+  const ext=(file.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'')||'jpg';
+  const path=quote.id+'/'+Date.now()+'-'+crypto.randomUUID()+'.'+ext;
+  const up=await laborDb.storage.from('vehicle-photos').upload(path,file,{upsert:false,contentType:file.type||'image/jpeg'});
+  if(up.error){$('rateCarPhotosStatus').textContent='تعذر رفع الصورة: '+up.error.message;return;}
+  const linked=await laborDb.from('quote_vehicle_photos').insert({quote_id:quote.id,storage_path:path,public_url:path,file_name:file.name}).select('id').single();
+  if(linked.error){$('rateCarPhotosStatus').textContent='تم رفع الملف لكن تعذر ربطه بالتسعيرة: '+linked.error.message;return;}
+ }
+ $('rateCarPhotosStatus').textContent='تم رفع '+chosen.length+' صورة وربطها بالتسعيرة الأخيرة لهذه السيارة.';
+}
+['rateCarPhotosInput','rateCarPhotosCameraInput'].forEach(id=>$(id).addEventListener('change',e=>{uploadRateCarPhotos(e.target.files);e.target.value=''}));
+
 // Events
 document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>switchTab(b.dataset.tab)));
 $('jobSearch').addEventListener('input',renderJobs);$('jobCategoryFilter').addEventListener('change',renderJobs);$('rateSearch').addEventListener('input',renderRates);$('rateMakeFilter').addEventListener('change',renderRates);$('rateCategoryFilter').addEventListener('change',renderRates);
@@ -1413,14 +1450,17 @@ $('decodeVinBtn').addEventListener('click',decodeVinAndFilter);$('quoteVin').add
 wireVinImageTools('quoteVin','quoteVin','vinStatus',decodeVinAndFilter);
 wireVinImageTools('rateVin','rateVin','rateVinStatus',decodeRateVinAndFilter);
 let pendingQuoteCarPhotos=[];
-$('quoteCarPhotosBtn').addEventListener('click',()=>$('quoteCarPhotosInput').click());
-$('quoteCarPhotosInput').addEventListener('change',e=>{
- const selected=[...(e.target.files||[])].filter(f=>f.type.startsWith('image/'));
- pendingQuoteCarPhotos.push(...selected);e.target.value='';
+$('quoteCarPhotosPickBtn').addEventListener('click',()=>$('quoteCarPhotosInput').click());
+$('quoteCarPhotosCameraBtn').addEventListener('click',()=>$('quoteCarPhotosCameraInput').click());
+function addQuoteCarPhotoFiles(files){
+ const selected=[...(files||[])].filter(f=>f.type.startsWith('image/'));
+ pendingQuoteCarPhotos.push(...selected);
  const preview=$('quoteCarPhotosPreview');preview.innerHTML='';
- const title=document.createElement('div');title.textContent=pendingQuoteCarPhotos.length?'الصور المختارة: '+pendingQuoteCarPhotos.length+' — سيتم ربطها بملف السيارة والتسعيرة عند الحفظ.':'لم يتم اختيار صور السيارة بعد.';preview.appendChild(title);
+ const title=document.createElement('div');title.textContent=pendingQuoteCarPhotos.length?'الصور المختارة: '+pendingQuoteCarPhotos.length+' — سيتم رفعها وربطها بالتسعيرة عند الحفظ.':'لم يتم اختيار صور السيارة بعد.';preview.appendChild(title);
  if(pendingQuoteCarPhotos.length){const gallery=document.createElement('div');gallery.style.cssText='display:flex;gap:9px;flex-wrap:wrap;margin-top:9px';pendingQuoteCarPhotos.forEach(file=>{const tile=document.createElement('div');tile.style.cssText='width:105px;border:1px solid #dbe3eb;border-radius:9px;padding:5px;background:#fff';const img=document.createElement('img');img.src=URL.createObjectURL(file);img.alt=file.name;img.style.cssText='width:100%;height:72px;object-fit:cover;border-radius:6px';const name=document.createElement('div');name.textContent=file.name;name.title=file.name;name.style.cssText='font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:4px';tile.append(img,name);gallery.appendChild(tile)});preview.appendChild(gallery)}
-});
+}
+['quoteCarPhotosInput','quoteCarPhotosCameraInput'].forEach(id=>$(id).addEventListener('change',e=>{addQuoteCarPhotoFiles(e.target.files);e.target.value=''}));
+
 ['quoteMake','quoteModel','quoteYear','quotePlate','quoteVin','quoteNumber','rateVin'].forEach(id=>$(id)?.addEventListener('input',()=>updateQuoteQr()));
  ['quoteMake','quoteModel','quoteYear','quoteCylinders','quotePlate','quoteVin','quoteCustomer','quotePhone','quoteSearch'].forEach(id=>$(id).addEventListener(['quoteSearch','quotePlate','quoteVin','quoteCustomer','quotePhone','quoteModel'].includes(id)?'input':'change',renderQuote));$('addCustomQuoteItemBtn').onclick=addCustomQuoteItem;$('customQuoteDescription').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('customQuoteLabor').focus()}});$('clearQuoteBtn').onclick=()=>{quoteCart=[];renderCart();$('quoteDiscountPct').value='0';updateQuoteSummary();$('customQuoteDescription').value='';$('customQuoteLabor').value='';$('customQuoteParts').value='';$('customQuotePartsDescription').value='';const n=allocateNextQuoteNumber();updateQuoteQr();toast('تم فتح تسعيرة جديدة رقم '+n)};$('printQuoteBtn').onclick=saveAndPrintQuote;$('printBtn').onclick=()=>window.print();$('exportJsonBtn').onclick=exportJSON;
 $('saveShopSettings').onclick=saveShopSettings;$('testVinGlobalApiKey').addEventListener('click',testAutoDevApiKey);$('testVinGccApiKey').addEventListener('click',testGccApiKey);$('testVinApiNinjasKey').addEventListener('click',testApiNinjasKey);$('clearVinApiNinjasKey').addEventListener('click',()=>{localStorage.removeItem(VIN_NINJAS_KEY_STORE);$('vinApiNinjasKey').value='';$('vinApiNinjasTestStatus').textContent='تم مسح مفتاح API Ninjas.';$('vinApiNinjasTestStatus').style.color='var(--muted)';toast('تم مسح مفتاح API Ninjas من هذا الجهاز')});$('clearVinGccApiKey').addEventListener('click',()=>{localStorage.removeItem(VIN_GCC_KEY_STORE);$('vinGccApiKey').value='';$('vinGccApiTestStatus').textContent='تم مسح مفتاح مزود الخليج.';$('vinGccApiTestStatus').style.color='var(--muted)';toast('تم مسح مفتاح فك الهياكل الخليجي من هذا الجهاز')});$('clearVinGlobalApiKey').addEventListener('click',()=>{localStorage.removeItem(VIN_GLOBAL_KEY_STORE);$('vinGlobalApiKey').value='';$('vinApiTestStatus').textContent='تم مسح المفتاح المحفوظ.';toast('تم مسح مفتاح فك الهياكل العالمي من هذا الجهاز')});
