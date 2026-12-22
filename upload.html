@@ -15,8 +15,8 @@
    if(metaError||!linked?.id)throw new Error("تم رفع الملف لكن تعذر ربطه بالتسعيرة: "+(metaError?.message||"لم يرجع رقم سجل"));
    savedIds.push(linked.id);
   }
-  const {error:tokenError}=await sb.from("vehicle_photo_upload_tokens").update({used_at:new Date().toISOString()}).eq("token",token).is("used_at",null);
-  if(tokenError)throw tokenError;
+  const {data:tokenUpdated,error:tokenError}=await sb.from("vehicle_photo_upload_tokens").update({used_at:new Date().toISOString()}).eq("token",token).is("used_at",null).select("token").maybeSingle();
+  if(tokenError||!tokenUpdated)throw new Error(tokenError?.message||"تم استخدام رابط الرفع في طلب آخر.");
   record.used_at=new Date().toISOString();status.textContent="تم رفع "+files.length+" صورة وربطها بالتسعيرة بنجاح.";
   document.getElementById("send").disabled=true;
  }catch(e){
