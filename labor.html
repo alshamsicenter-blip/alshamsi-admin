@@ -1197,17 +1197,28 @@ async function saveQuoteToDatabase(){
  });
  if(items.length){const saved=await laborDb.from('admin_quote_items').insert(items);if(saved.error){await laborDb.from('admin_quotes').delete().eq('id',q.data.id);if(createdVehicle)await laborDb.from('admin_vehicles').delete().eq('id',vehicle.id);throw new Error('تعذر حفظ بنود التسعيرة وتم التراجع عن الحفظ: '+saved.error.message);}}
  if(pendingQuoteCarPhotos.length){
-  for(const file of pendingQuoteCarPhotos){
-   const ext=(file.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'')||'jpg';
-   const path=q.data.id+'/'+Date.now()+'-'+crypto.randomUUID()+'.'+ext;
-   if(!file.type.startsWith('image/'))throw new Error('الملف ليس صورة: '+file.name);
-   if(file.size>12*1024*1024)throw new Error('حجم الصورة أكبر من 12MB: '+file.name);
-   const uploaded=await laborDb.storage.from('vehicle-photos').upload(path,file,{upsert:false,contentType:file.type||'image/jpeg'});
-   if(uploaded.error)throw new Error('فشل رفع الصورة إلى مخزن vehicle-photos ('+file.name+'): '+uploaded.error.message);
-   const linked=await laborDb.from('quote_vehicle_photos').insert({quote_id:q.data.id,storage_path:path,public_url:path,file_name:file.name}).select('id').single();
-   if(linked.error||!linked.data?.id){throw new Error('وصلت الصورة إلى التخزين لكن لم تُسجّل في جدول ربط الصور. يلزم تفعيل صلاحية INSERT على quote_vehicle_photos للموظف. الخطأ: '+(linked.error?.message||'لم يرجع رقم سجل')+' | مسار الملف: '+path);}
+  const uploadedPhotoPaths=[];
+  try{
+   for(const file of pendingQuoteCarPhotos){
+    const ext=(file.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'')||'jpg';
+    const path=q.data.id+'/'+Date.now()+'-'+crypto.randomUUID()+'.'+ext;
+    if(!file.type.startsWith('image/'))throw new Error('الملف ليس صورة: '+file.name);
+    if(file.size>12*1024*1024)throw new Error('حجم الصورة أكبر من 12MB: '+file.name);
+    const uploaded=await laborDb.storage.from('vehicle-photos').upload(path,file,{upsert:false,contentType:file.type||'image/jpeg'});
+    if(uploaded.error)throw new Error('فشل رفع الصورة إلى مخزن vehicle-photos ('+file.name+'): '+uploaded.error.message);
+    uploadedPhotoPaths.push(path);
+    const linked=await laborDb.from('quote_vehicle_photos').insert({quote_id:q.data.id,storage_path:path,public_url:path,file_name:file.name}).select('id').single();
+    if(linked.error||!linked.data?.id)throw new Error('تم رفع الصورة لكن تعذر ربطها بالتسعيرة: '+(linked.error?.message||'لم يرجع رقم سجل')+' | '+path);
+   }
+   pendingQuoteCarPhotos=[];$('quoteCarPhotosPreview').textContent='تم رفع الصور وربطها بالتسعيرة وملف السيارة.';
+  }catch(photoError){
+   if(uploadedPhotoPaths.length)await laborDb.storage.from('vehicle-photos').remove(uploadedPhotoPaths);
+   await laborDb.from('quote_vehicle_photos').delete().eq('quote_id',q.data.id);
+   await laborDb.from('admin_quote_items').delete().eq('quote_id',q.data.id);
+   await laborDb.from('admin_quotes').delete().eq('id',q.data.id);
+   if(createdVehicle)await laborDb.from('admin_vehicles').delete().eq('id',vehicle.id);
+   throw new Error('تعذر إكمال حفظ التسعيرة وتم التراجع عن السجل والصور: '+photoError.message);
   }
-  pendingQuoteCarPhotos=[];$('quoteCarPhotosPreview').textContent='تم رفع الصور وربطها بالتسعيرة وملف السيارة.';
  }
  const token=crypto.randomUUID().replace(/-/g,'');
  const expires=new Date(Date.now()+24*60*60*1000).toISOString();
