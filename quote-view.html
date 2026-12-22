@@ -2,32 +2,34 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
 <title>عرض التسعيرة - مركز الشامسي</title>
 <style>
-*{box-sizing:border-box}body{margin:0;padding:18px;background:#f2f5f9;color:#172536;font:14px Tahoma,Arial,sans-serif}.wrap{max-width:900px;margin:auto}.sheet{background:#fff;border:1px solid #dce3eb;border-radius:14px;padding:24px;box-shadow:0 8px 28px #14263d12}.head{text-align:center;border-bottom:2px solid #173a5d;padding-bottom:14px;margin-bottom:16px}.head h1{font-size:21px;margin:0 0 7px;color:#173a5d}.muted{color:#64748b;font-size:12px}.meta,.vehicle,.totals{border:1px solid #dce3eb;border-radius:9px;padding:12px;margin:12px 0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.grid div{padding:5px;border-bottom:1px dotted #e2e8f0}table{width:100%;border-collapse:collapse;margin-top:12px}th,td{border:1px solid #cbd5e1;padding:9px;text-align:right;font-size:12px}th{background:#eef3f7}.totals{max-width:420px;margin-right:auto}.totals div{display:flex;justify-content:space-between;padding:6px}.grand{font-weight:bold;color:#08766b;border-top:1px solid #cbd5e1}.photos{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.photos img{width:100%;height:160px;object-fit:contain;border:1px solid #dce3eb;border-radius:8px}.actions{display:flex;justify-content:center;margin:0 auto 14px}.actions button{border:0;border-radius:9px;background:#173a5d;color:white;padding:11px 22px;font:inherit;cursor:pointer}.error{padding:20px;color:#9f2d2d;background:#fff;border-radius:10px}@media print{body{padding:0;background:#fff}.sheet{border:0;box-shadow:none;padding:0}.actions{display:none!important}}
+*{box-sizing:border-box}body{margin:0;padding:18px;background:#f2f5f9;color:#172536;font:14px Tahoma,Arial,sans-serif}.wrap{max-width:900px;margin:auto}.sheet{background:#fff;border:1px solid #dce3eb;border-radius:14px;padding:24px;box-shadow:0 8px 28px #14263d12}.head{text-align:center;border-bottom:2px solid #173a5d;padding-bottom:14px;margin-bottom:16px}.head h1{font-size:21px;margin:0 0 7px;color:#173a5d}.muted{color:#64748b;font-size:12px}.meta,.vehicle,.totals{border:1px solid #dce3eb;border-radius:9px;padding:12px;margin:12px 0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.grid div{padding:5px;border-bottom:1px dotted #e2e8f0}table{width:100%;border-collapse:collapse;margin-top:12px}th,td{border:1px solid #cbd5e1;padding:9px;text-align:right;font-size:12px}th{background:#eef3f7}.totals{max-width:420px;margin-right:auto}.totals div{display:flex;justify-content:space-between;padding:6px}.grand{font-weight:bold;color:#08766b;border-top:1px solid #cbd5e1}.actions{display:flex;justify-content:center;margin:0 auto 14px}.actions button{border:0;border-radius:9px;background:#173a5d;color:white;padding:11px 22px;font:inherit;cursor:pointer}.error{padding:20px;color:#9f2d2d;background:#fff;border-radius:10px;line-height:1.9}@media print{body{padding:0;background:#fff}.sheet{border:0;box-shadow:none;padding:0}.actions{display:none!important}}
 </style></head>
-<body><main class="wrap"><div class="actions"><button id="printBtn" type="button">طباعة التسعيرة</button></div><section class="sheet"><div class="head"><h1>مركز سلطان علي بن خلفان الشامسي لصيانة السيارات</h1><div class="muted">نسخة عرض تسعيرة — للقراءة والطباعة فقط</div></div><div id="content" class="muted">جارٍ تحميل التسعيرة...</div></section></main>
+<body><main class="wrap"><div class="actions"><button id="printBtn" type="button" hidden>طباعة التسعيرة</button></div><section class="sheet"><div class="head"><h1>مركز سلطان علي بن خلفان الشامسي لصيانة السيارات</h1><div class="muted">نسخة العميل — عرض وقراءة فقط</div></div><div id="content" class="muted">جارٍ تحميل التسعيرة...</div></section></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const sb=supabase.createClient("https://woxjzunzkjgdnasesvnv.supabase.co","sb_publishable_MbCbKlhymlQ0M90DfeHZGg_FaEiKv4n");
 const $=id=>document.getElementById(id),esc=v=>String(v??"—").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 $("printBtn").onclick=()=>window.print();
 (async()=>{
- const id=new URLSearchParams(location.search).get("quote");
- if(!id||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)){
-  $("content").innerHTML='<div class="error">رابط التسعيرة غير صحيح.</div>';return;
+ const token=new URLSearchParams(location.search).get("token");
+ if(!token||!/^[a-f0-9]{64}$/i.test(token)){
+  $("content").innerHTML='<div class="error">رابط التسعيرة غير صحيح أو غير مكتمل. استخدم رمز QR المطبوع على نسخة المركز.</div>';return;
  }
- const {data,error}=await sb.rpc("get_public_quote",{p_quote_id:id});
- if(error||!data?.quote){$("content").innerHTML='<div class="error">تعذر عرض التسعيرة. تحقق من تشغيل ترحيل صلاحية العرض في قاعدة البيانات.</div>';return;}
- const q=data.quote,v=data.vehicle||{},items=data.items||[],photos=data.photos||[];
+ const {data,error}=await sb.rpc("get_public_quote",{p_token:token});
+ if(error||!data?.quote){
+  $("content").innerHTML='<div class="error">تعذر عرض التسعيرة. قد يكون الرابط ملغى أو غير صالح. يرجى التواصل مع مركز الشامسي.</div>';return;
+ }
+ const q=data.quote,v=data.vehicle||{},items=data.items||[];
  const money=n=>Number(n||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})+" ر.س";
  $("content").innerHTML=
- '<div class="meta grid"><div><b>رقم التسعيرة:</b> SH-'+esc(String(q.quote_no??"").padStart(6,"0"))+'</div><div><b>التاريخ:</b> '+esc(new Date(q.created_at).toLocaleDateString("ar-SA"))+'</div><div><b>اسم العميل:</b> '+esc(q.customer_name)+'</div><div><b>الجوال:</b> '+esc(q.customer_phone)+'</div></div>'+
- '<section class="vehicle"><b>بيانات السيارة</b><div class="grid"><div>الشركة: '+esc(v.make)+'</div><div>الموديل: '+esc(v.model)+'</div><div>السنة: '+esc(v.model_year)+'</div><div>اللوحة: '+esc(v.plate)+'</div><div>رقم الهيكل: '+esc(v.vin)+'</div></div></section>'+
+ '<div class="meta grid"><div><b>رقم التسعيرة:</b> SH-'+esc(String(q.quote_no??"").padStart(6,"0"))+'</div><div><b>التاريخ:</b> '+esc(new Date(q.created_at).toLocaleDateString("ar-SA"))+'</div></div>'+
+ '<section class="vehicle"><b>بيانات السيارة</b><div class="grid"><div>الشركة: '+esc(v.make)+'</div><div>الموديل: '+esc(v.model)+'</div><div>السنة: '+esc(v.model_year)+'</div></div></section>'+
  '<h3>تفاصيل التسعيرة</h3><table><thead><tr><th>النوع</th><th>الكود</th><th>الوصف</th><th>الكمية</th><th>سعر الوحدة</th><th>الإجمالي</th></tr></thead><tbody>'+
  items.map(i=>'<tr><td>'+esc(i.item_type==="parts"?"قطع غيار":"أجور يد")+'</td><td>'+esc(i.code)+'</td><td>'+esc(i.description)+'</td><td>'+esc(i.quantity)+'</td><td>'+money(i.unit_price)+'</td><td>'+money(i.line_total)+'</td></tr>').join("")+
- '</tbody></table><section class="totals"><div><span>المجموع قبل الخصم</span><b>'+money(q.subtotal)+'</b></div><div><span>الخصم</span><b>'+money(q.discount)+'</b></div><div><span>الضريبة</span><b>'+money(q.tax)+'</b></div><div class="grand"><span>الإجمالي النهائي</span><b>'+money(q.total)+'</b></div></section>'+
- (q.notes?'<p><b>ملاحظات:</b> '+esc(q.notes)+'</p>':'')+
- (photos.length?'<h3>صور السيارة</h3><div class="photos">'+photos.map(p=>'<img src="'+esc(p.public_url)+'" alt="'+esc(p.file_name)+'">').join("")+'</div>':'');
+ '</tbody></table><section class="totals"><div><span>المجموع قبل الخصم</span><b>'+money(q.subtotal)+'</b></div><div><span>الخصم</span><b>'+money(q.discount)+'</b></div><div><span>الضريبة</span><b>'+money(q.tax)+'</b></div><div class="grand"><span>الإجمالي النهائي</span><b>'+money(q.total)+'</b></div></section>';
+ $("printBtn").hidden=false;
 })();
 </script></body></html>
