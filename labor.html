@@ -1183,7 +1183,7 @@ async function saveQuoteToDatabase(){
    const path=q.data.id+'/'+Date.now()+'-'+crypto.randomUUID()+'.'+ext;
    const uploaded=await laborDb.storage.from('vehicle-photos').upload(path,file,{upsert:false,contentType:file.type});
    if(uploaded.error)throw new Error('حُفظت التسعيرة لكن تعذر رفع صورة السيارة '+file.name+': '+uploaded.error.message);
-   const linked=await laborDb.from('quote_vehicle_photos').insert({quote_id:q.data.id,storage_path:path,file_name:file.name});
+   const linked=await laborDb.from('quote_vehicle_photos').insert({quote_id:q.data.id,storage_path:path,public_url:path,file_name:file.name});
    if(linked.error){await laborDb.storage.from('vehicle-photos').remove([path]);throw new Error('حُفظت التسعيرة لكن تعذر ربط الصورة بها: '+linked.error.message);}
   }
   pendingQuoteCarPhotos=[];$('quoteCarPhotosPreview').textContent='تم رفع صور السيارة وربطها بالتسعيرة.';
