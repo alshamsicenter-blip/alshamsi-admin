@@ -76,9 +76,13 @@
    <div class="field"><label>رقم اللوحة</label><input id="quotePlate" placeholder="مثال: أ ب ج 1234"></div>
    <div class="field wide"><label>رقم الهيكل (VIN) — ابحث لتحديد السيارة والمحرك</label><div class="vin-search-row"><input id="quoteVin" maxlength="30" autocomplete="off" placeholder="17 خانة VIN أو رقم شاصي ياباني مثل ZVW30-1234567"><button class="btn primary" type="button" id="decodeVinBtn">بحث برقم الهيكل</button></div>
    <div class="vin-image-tools no-print">
-    <button class="btn small primary" type="button" id="quoteCarPhotosBtn">📷 صور السيارة</button>
+    <button class="btn small" type="button" id="quoteVinCameraBtn">📷 تصوير رقم الهيكل</button>
+    <button class="btn small" type="button" id="quoteVinUploadBtn">⬆ تحميل صورة رقم الهيكل والبحث التلقائي</button>
+    <button class="btn small primary" type="button" id="quoteCarPhotosBtn">📷 تحميل صور السيارة</button>
+    <input id="quoteVinCameraInput" type="file" accept="image/*" capture="environment" hidden>
+    <input id="quoteVinUploadInput" type="file" accept="image/*" hidden>
     <input id="quoteCarPhotosInput" type="file" accept="image/*" multiple hidden>
-   </div><small id="vinStatus" class="vin-status" role="status">حمّل صور السيارة؛ سيتم ربطها برقم الهيكل ورقم اللوحة ورقم التسعيرة عند حفظ التسعيرة.</small><div id="quoteCarPhotosPreview" class="vin-status"></div></div>
+   </div><small id="vinStatus" class="vin-status" role="status">صوّر رقم الهيكل أو حمّل صورته ليُقرأ ويبدأ البحث تلقائياً، أو حمّل صور السيارة لربطها بالتسعيرة.</small><div id="quoteCarPhotosPreview" class="vin-status"></div></div>
    <div class="field"><label>اسم العميل</label><input id="quoteCustomer" placeholder="اختياري"></div>
    <div class="field"><label>جوال العميل</label><input id="quotePhone" inputmode="tel" placeholder="05xxxxxxxx"></div>
    <div class="field"><label>رقم التسعيرة (تلقائي من البرنامج)</label><input id="quoteNumber" readonly aria-readonly="true" placeholder="يُنشأ تلقائياً" style="background:#f1f5f9;font-weight:bold;color:#153451;cursor:not-allowed"></div>
@@ -1370,6 +1374,7 @@ $('ratesBody').addEventListener('click',e=>{const b=e.target.closest('button[dat
 $('quoteView').addEventListener('click',e=>{const b=e.target.closest('button[data-action]');if(!b)return;if(b.dataset.action==='quote-add'){if(!quoteCart.some(x=>x.code===b.dataset.code))quoteCart.push({code:b.dataset.code});renderQuote()}if(b.dataset.action==='quote-remove'){quoteCart.splice(Number(b.dataset.index),1);renderCart()}});
 $('quoteCart').addEventListener('input',e=>{const d=e.target.dataset;const p=d.priceIndex,q=d.qtyIndex,pp=d.partsPriceIndex,pn=d.partsNameIndex;if(p!==undefined){const item=quoteCart[Number(p)];if(item)item.manualPrice=e.target.value===''?null:Number(e.target.value)}if(q!==undefined){const item=quoteCart[Number(q)];if(item)item.quantity=Math.max(1,Number(e.target.value)||1)}if(pp!==undefined){const item=quoteCart[Number(pp)];if(item)item.manualPartsPrice=e.target.value===''?null:Number(e.target.value)}if(pn!==undefined){const item=quoteCart[Number(pn)];if(item)item.partsDescription=e.target.value}renderCartTotalOnly()});
 $('decodeVinBtn').addEventListener('click',decodeVinAndFilter);$('quoteVin').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();decodeVinAndFilter()}});
+wireVinImageTools('quoteVin','quoteVin','vinStatus',decodeVinAndFilter);
 wireVinImageTools('rateVin','rateVin','rateVinStatus',decodeRateVinAndFilter);
 let pendingQuoteCarPhotos=[];
 $('quoteCarPhotosBtn').addEventListener('click',()=>$('quoteCarPhotosInput').click());
