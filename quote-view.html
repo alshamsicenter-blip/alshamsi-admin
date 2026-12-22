@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>عرض التسعيرة - مركز الشامسي</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:18px;background:#f2f5f9;color:#172536;font:14px Tahoma,Arial,sans-serif}.wrap{max-width:900px;margin:auto}.sheet{background:#fff;border:1px solid #dce3eb;border-radius:14px;padding:24px;box-shadow:0 8px 28px #14263d12}.head{text-align:center;border-bottom:2px solid #173a5d;padding-bottom:14px;margin-bottom:16px}.head h1{font-size:21px;margin:0 0 7px;color:#173a5d}.muted{color:#64748b;font-size:12px}.meta,.vehicle,.totals{border:1px solid #dce3eb;border-radius:9px;padding:12px;margin:12px 0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.grid div{padding:5px;border-bottom:1px dotted #e2e8f0}table{width:100%;border-collapse:collapse;margin-top:12px}th,td{border:1px solid #cbd5e1;padding:9px;text-align:right;font-size:12px}th{background:#eef3f7}.totals{max-width:420px;margin-right:auto}.totals div{display:flex;justify-content:space-between;padding:6px}.grand{font-weight:bold;color:#08766b;border-top:1px solid #cbd5e1}.photos{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.photos img{width:100%;height:160px;object-fit:contain;border:1px solid #dce3eb;border-radius:8px}.actions{display:flex;justify-content:center;margin:0 auto 14px}.actions button{border:0;border-radius:9px;background:#173a5d;color:white;padding:11px 22px;font:inherit;cursor:pointer}.error{padding:20px;color:#9f2d2d;background:#fff;border-radius:10px}@media print{body{padding:0;background:#fff}.sheet{border:0;box-shadow:none;padding:0}.actions{display:none!important}}
+</style></head>
+<body><main class="wrap"><div class="actions"><button id="printBtn" type="button">طباعة التسعيرة</button></div><section class="sheet" id="sheet"><div class="head"><h1>مركز سلطان علي بن خلفان الشامسي لصيانة السيارات</h1><div class="muted">نسخة عرض تسعيرة — للقراءة والطباعة فقط</div></div><div id="content" class="muted">جارٍ تحميل التسعيرة...</div></section></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const sb=supabase.createClient("https://woxjzunzkjgdnasesvnv.supabase.co","sb_publishable_MbCbKlhymlQ0M90DfeHZGg_FaEiKv4n");
+const $=id=>document.getElementById(id),esc=v=>String(v??"—").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+$("printBtn").onclick=()=>window.print();
+(async()=>{
+ const id=new URLSearchParams(location.search).get("quote");
+ if(!id){$("content").innerHTML='<div class="error">رابط التسعيرة غير مكتمل.</div>';return;}
+ const {data:q,error:qe}=await sb.from("admin_quotes").select("id,quote_no,vehicle_id,customer_name,customer_phone,total,subtotal,discount,tax,notes,created_at").eq("id",id).maybeSingle();
+ if(qe||!q){$("content").innerHTML='<div class="error">تعذر عرض التسعيرة. قد تكون صلاحية العرض العام غير مفعّلة أو أن الرابط غير صحيح.</div>';return;}
+ const [{data:v},{data:items,error:ie},{data:photos,error:pe}]=await Promise.all([
+  sb.from("admin_vehicles").select("plate,vin,make,model,model_year,engine").eq("id",q.vehicle_id).maybeSingle(),
+  sb.from("admin_quote_items").select("item_type,code,description,quantity,unit_price,line_total").eq("quote_id",id).order("created_at"),
+  sb.from("quote_vehicle_photos").select("storage_path,file_name").eq("quote_id",id)
+ ]);
+ if(ie){$("content").innerHTML='<div class="error">تعذر تحميل بنود التسعيرة: '+esc(ie.message)+'</div>';return;}
+ const photoHtml=[];
+ if(!pe)for(const p of photos||[]){const {data:u,error}=await sb.storage.from("vehicle-photos").createSignedUrl(p.storage_path,3600);if(!error)photoHtml.push('<img src="'+esc(u.signedUrl)+'" alt="'+esc(p.file_name)+'">');}
+ const money=n=>Number(n||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})+" ر.س";
+ $("content").innerHTML=
+ '<div class="meta grid"><div><b>رقم التسعيرة:</b> SH-'+esc(String(q.quote_no??"").padStart(6,"0"))+'</div><div><b>التاريخ:</b> '+esc(new Date(q.created_at).toLocaleDateString("ar-SA"))+'</div><div><b>اسم العميل:</b> '+esc(q.customer_name)+'</div><div><b>الجوال:</b> '+esc(q.customer_phone)+'</div></div>'+
+ '<section class="vehicle"><b>بيانات السيارة</b><div class="grid"><div>الشركة: '+esc(v?.make)+'</div><div>الموديل: '+esc(v?.model)+'</div><div>السنة: '+esc(v?.model_year)+'</div><div>اللوحة: '+esc(v?.plate)+'</div><div class="span2">رقم الهيكل: '+esc(v?.vin)+'</div></div></section>'+
+ '<h3>تفاصيل التسعيرة</h3><table><thead><tr><th>النوع</th><th>الكود</th><th>الوصف</th><th>الكمية</th><th>سعر الوحدة</th><th>الإجمالي</th></tr></thead><tbody>'+
+ (items||[]).map(i=>'<tr><td>'+esc(i.item_type==="parts"?"قطع غيار":"أجور يد")+'</td><td>'+esc(i.code)+'</td><td>'+esc(i.description)+'</td><td>'+esc(i.quantity)+'</td><td>'+money(i.unit_price)+'</td><td>'+money(i.line_total)+'</td></tr>').join("")+
+ '</tbody></table><section class="totals"><div><span>المجموع قبل الخصم</span><b>'+money(q.subtotal)+'</b></div><div><span>الخصم</span><b>'+money(q.discount)+'</b></div><div><span>الضريبة</span><b>'+money(q.tax)+'</b></div><div class="grand"><span>الإجمالي النهائي</span><b>'+money(q.total)+'</b></div></section>'+
+ (q.notes?'<p><b>ملاحظات:</b> '+esc(q.notes)+'</p>':'')+
+ (photoHtml.length?'<h3>صور السيارة</h3><div class="photos">'+photoHtml.join("")+'</div>':'');
+})();
+</script></body></html>
