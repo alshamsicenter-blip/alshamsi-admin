@@ -1307,10 +1307,11 @@ function printQuote(savedRecord){
   ${savedRecord?.photos?.length?`<section class="notes"><b>صور السيارة المرفقة بالتسعيرة</b><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px">${savedRecord.photos.map(p=>`<div><img src="${p.url}" alt="${esc(p.name)}" style="width:100%;height:38mm;object-fit:contain;border:1px solid #dbe3eb;border-radius:6px"><div style="font-size:8px">${esc(p.name)}</div></div>`).join('')}</div></section>`:''}
  <div class="foot">نشكركم على ثقتكم — ${esc(centerName)} ${s.phone?' | '+esc(s.phone):''}</div>
  <section style="display:flex;align-items:center;justify-content:center;gap:12px;margin:8mm auto 0;padding:4mm;border:1px solid #cbd5e1;border-radius:3mm;max-width:100mm;page-break-inside:avoid">
-  <img src="${qrImageUrl(printQuoteQrTarget(savedRecord),220)}" style="width:28mm;height:28mm;object-fit:contain" alt="QR بيانات التسعيرة">
-  <div style="font-size:10px;line-height:1.8"><b>بيانات التسعيرة ${esc(qno)}</b><br>امسح الرمز لفتح هذه التسعيرة المحفوظة في الأرشيف.</div>
+  <div id="customerQuoteQr" style="width:28mm;height:28mm;display:grid;place-items:center" aria-label="QR بيانات التسعيرة"></div>
+  <div style="font-size:10px;line-height:1.8"><b>بيانات التسعيرة ${esc(qno)}</b><br>امسح الرمز لعرض التسعيرة المحفوظة — للقراءة فقط.</div>
  </section>
- <script>window.onload=()=>window.print()<\/script></body></html>`);
+ <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"><\/script>
+ <script>window.onload=()=>{try{new QRCode(document.getElementById("customerQuoteQr"),{text:${JSON.stringify(printQuoteQrTarget(savedRecord))},width:160,height:160,correctLevel:QRCode.CorrectLevel.M});setTimeout(()=>window.print(),500)}catch(e){document.getElementById("customerQuoteQr").textContent="تعذر إنشاء رمز QR";}};<\/script></body></html>`);
  w.document.close();
 }
 // VIN image recognition (camera capture / image upload). OCR runs locally in the browser.
