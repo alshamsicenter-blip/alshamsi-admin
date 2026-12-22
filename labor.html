@@ -80,7 +80,7 @@
     <button class="btn small" type="button" id="quoteVinUploadBtn">⬆ تحميل صورة رقم الهيكل والبحث التلقائي</button>
     <input id="quoteVinCameraInput" type="file" accept="image/*" capture="environment" hidden>
     <input id="quoteVinUploadInput" type="file" accept="image/*" hidden>
-   </div><small id="vinStatus" class="vin-status" role="status">صوّر رقم الهيكل أو حمّل صورته ليُقرأ ويبدأ البحث تلقائياً، أو حمّل صور السيارة لربطها بالتسعيرة.</small><div id="quoteCarPhotosPreview" class="vin-status"></div></div>
+   </div><small id="vinStatus" class="vin-status" role="status">صوّر رقم الهيكل أو حمّل صورته ليُقرأ ويبدأ البحث تلقائياً، أو حمّل صور السيارة لربطها بالتسعيرة.</small><div id="vinPhotoHint" class="vin-status"></div></div>
    <div class="field"><label>اسم العميل</label><input id="quoteCustomer" placeholder="اختياري"></div>
    <div class="field"><label>جوال العميل</label><input id="quotePhone" inputmode="tel" placeholder="05xxxxxxxx"></div>
    <div class="field"><label>رقم التسعيرة (تلقائي من البرنامج)</label><input id="quoteNumber" readonly aria-readonly="true" placeholder="يُنشأ تلقائياً" style="background:#f1f5f9;font-weight:bold;color:#153451;cursor:not-allowed"></div>
@@ -1184,9 +1184,9 @@ async function saveQuoteToDatabase(){
    const uploaded=await laborDb.storage.from('vehicle-photos').upload(path,file,{upsert:false,contentType:file.type});
    if(uploaded.error)throw new Error('حُفظت التسعيرة لكن تعذر رفع صورة السيارة '+file.name+': '+uploaded.error.message);
    const linked=await laborDb.from('quote_vehicle_photos').insert({quote_id:q.data.id,storage_path:path,public_url:path,file_name:file.name});
-   if(linked.error){await laborDb.storage.from('vehicle-photos').remove([path]);throw new Error('حُفظت التسعيرة لكن تعذر ربط الصورة بها: '+linked.error.message);}
+   if(linked.error){throw new Error('رُفعت الصورة إلى التخزين لكن قاعدة البيانات رفضت ربطها بالتسعيرة. بقي الملف في التخزين ولم نحذفه. السبب: '+linked.error.message+' | مسار الملف: '+path);}
   }
-  pendingQuoteCarPhotos=[];$('quoteCarPhotosPreview').textContent='تم رفع صور السيارة وربطها بالتسعيرة.';
+  pendingQuoteCarPhotos=[];$('quoteCarPhotosPreview').textContent='تم رفع الصور وربطها بالتسعيرة وملف السيارة.';
  }
  const token=crypto.randomUUID().replace(/-/g,'');
  const expires=new Date(Date.now()+24*60*60*1000).toISOString();
