@@ -1165,8 +1165,8 @@ async function saveQuoteToDatabase(){
  const items=[];
  quoteCart.forEach(item=>{
   const a=getQuoteLineAmounts(item,v),desc=String(a.job?.name||item.name||item.code||'عمل صيانة');
-  if(a.laborLine!==null)items.push({quote_id:q.data.id,item_type:'labor',code:String(item.code||''),description:desc,quantity:a.qty,unit_price:Number(a.laborUnit||0),line_total:a.laborLine});
-  if(a.partsLine>0)items.push({quote_id:q.data.id,item_type:'parts',code:String(item.code||''),description:String(item.partsDescription||'قطع غيار — '+desc),quantity:a.qty,unit_price:Number(a.partsUnit||0),line_total:a.partsLine});
+  if(a.laborLine!==null)items.push({quote_id:q.data.id,item_type:'labor',code:String(item.code||''),description:desc,quantity:a.qty,unit_price:Number(a.laborUnit||0)});
+  if(a.partsLine>0)items.push({quote_id:q.data.id,item_type:'parts',code:String(item.code||''),description:String(item.partsDescription||'قطع غيار — '+desc),quantity:a.qty,unit_price:Number(a.partsUnit||0)});
  });
  if(items.length){const saved=await laborDb.from('admin_quote_items').insert(items);if(saved.error){await laborDb.from('admin_quotes').delete().eq('id',q.data.id);if(createdVehicle)await laborDb.from('admin_vehicles').delete().eq('id',vehicle.id);throw new Error('تعذر حفظ بنود التسعيرة وتم التراجع عن الحفظ: '+saved.error.message);}}
  const token=crypto.randomUUID().replace(/-/g,'');
