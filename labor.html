@@ -1154,6 +1154,12 @@ async function sha256Hex(value){
  const digest=await crypto.subtle.digest('SHA-256',bytes);
  return Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
 }
+async function cleanupQuotePhotoFiles(quoteId){
+ const {data:photos}=await laborDb.from('quote_vehicle_photos').select('storage_path').eq('quote_id',quoteId);
+ const paths=(photos||[]).map(p=>p.storage_path).filter(Boolean);
+ if(paths.length)await laborDb.storage.from('vehicle-photos').remove(paths);
+ await laborDb.from('quote_vehicle_photos').delete().eq('quote_id',quoteId);
+}
 async function saveQuoteToDatabase(){
  const {data:sd,error:se}=await laborDb.auth.getSession();
  const user=sd?.session?.user;
@@ -1223,11 +1229,12 @@ async function saveQuoteToDatabase(){
  const token=crypto.randomUUID().replace(/-/g,'');
  const expires=new Date(Date.now()+24*60*60*1000).toISOString();
  const tokenSave=await laborDb.from('vehicle_photo_upload_tokens').insert({token,quote_id:q.data.id,expires_at:expires});
- if(tokenSave.error){await laborDb.from('admin_quote_items').delete().eq('quote_id',q.data.id);await laborDb.from('admin_quotes').delete().eq('id',q.data.id);if(createdVehicle)await laborDb.from('admin_vehicles').delete().eq('id',vehicle.id);throw new Error('تعذر إنشاء رابط صور هذه التسعيرة وتم التراجع عن الحفظ: '+tokenSave.error.message);}
+ if(tokenSave.error){await cleanupQuotePhotoFiles(q.data.id);await laborDb.from('admin_quote_items').delete().eq('quote_id',q.data.id);await laborDb.from('admin_quotes').delete().eq('id',q.data.id);if(createdVehicle)await laborDb.from('admin_vehicles').delete().eq('id',vehicle.id);throw new Error('تعذر إنشاء رابط صور هذه التسعيرة وتم التراجع عن الحفظ: '+tokenSave.error.message);}
  const publicToken=randomPublicQuoteToken();
  const tokenHash=await sha256Hex(publicToken);
  const publicTokenSave=await laborDb.from('public_quote_tokens').insert({quote_id:q.data.id,token_hash:tokenHash});
  if(publicTokenSave.error){
+  await cleanupQuotePhotoFiles(q.data.id);
   await laborDb.from('vehicle_photo_upload_tokens').delete().eq('token',token);
   await laborDb.from('admin_quote_items').delete().eq('quote_id',q.data.id);
   await laborDb.from('admin_quotes').delete().eq('id',q.data.id);
