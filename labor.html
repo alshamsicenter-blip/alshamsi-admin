@@ -1468,7 +1468,7 @@ async function uploadRateCarPhotos(files){
   const up=await laborDb.storage.from('vehicle-photos').upload(path,file,{upsert:false,contentType:file.type||'image/jpeg'});
   if(up.error){$('rateCarPhotosStatus').textContent='تعذر رفع الصورة: '+up.error.message;return;}
   const linked=await laborDb.from('quote_vehicle_photos').insert({quote_id:quote.id,storage_path:path,public_url:path,file_name:file.name}).select('id').single();
-  if(linked.error){$('rateCarPhotosStatus').textContent='تم رفع الملف لكن تعذر ربطه بالتسعيرة: '+linked.error.message;return;}
+  if(linked.error){await laborDb.storage.from('vehicle-photos').remove([path]);$('rateCarPhotosStatus').textContent='تعذر ربط الصورة بالتسعيرة وتم حذف الملف غير المرتبط: '+linked.error.message;return;}
  }
  $('rateCarPhotosStatus').textContent='تم رفع '+chosen.length+' صورة وربطها بالتسعيرة الأخيرة لهذه السيارة.';
 }
