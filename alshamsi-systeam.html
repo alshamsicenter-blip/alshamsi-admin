@@ -1,0 +1,93 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>نظام إدارة مركز الشامسي</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f2f5f9;color:#182438;font-family:Tahoma,Arial,sans-serif}
+header{background:#142b4b;color:white;padding:22px;text-align:center}
+header h1{font-size:22px;margin:0 0 8px}
+header p{margin:0;color:#d4dfed;font-size:13px}
+.container{max-width:1100px;margin:25px auto;padding:15px}
+.welcome{background:white;padding:20px;border-radius:12px;margin-bottom:18px;border:1px solid #e0e6ee}
+.welcome h2{margin:0 0 8px;font-size:19px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:15px}
+.card{background:white;border:1px solid #e0e6ee;border-radius:13px;padding:20px;transition:.2s}
+.card:hover{transform:translateY(-3px);box-shadow:0 7px 20px #172b4d15}
+.card h3{font-size:16px;margin:0 0 10px}
+.card p{font-size:13px;color:#657187;line-height:1.8;margin:0 0 15px}
+.card a{display:inline-block;text-decoration:none;background:#193d68;color:white;padding:10px 15px;border-radius:7px;font-size:13px}
+.note{margin-top:20px;background:#fff8e8;border:1px solid #f1dfb5;padding:15px;border-radius:10px;font-size:13px;line-height:1.8}
+footer{text-align:center;padding:25px;color:#778397;font-size:12px}
+</style>
+</head>
+<body>
+
+<header>
+<h1>مركز سلطان علي بن خلفان الشامسي لصيانة السيارات</h1>
+<p>نظام الإدارة والتشغيل الداخلي</p>
+</header>
+
+<main class="container">
+
+<section class="welcome">
+<h2>لوحة إدارة المركز</h2>
+<p>مرحباً بك في نظام الشامسي لإدارة أعمال الصيانة والتسعيرات وملفات السيارات.</p>
+</section>
+
+<section class="grid">
+
+<div class="card">
+<h3>برنامج أجور الصيانة</h3>
+<p>إنشاء تسعيرات أجور الصيانة وحفظها ومراجعتها.</p>
+<a href="labor.html">فتح البرنامج</a>
+</div>
+
+<div class="card">
+<h3>أرشيف التسعيرات</h3>
+<p>الرجوع إلى التسعيرات السابقة ومتابعة بياناتها.</p>
+<a href="labor.html">فتح التسعيرات</a>
+</div>
+
+<div class="card">
+<h3>ملفات السيارات والصور</h3>
+<p>الوصول إلى ملفات المركبات ورفع صور السيارات.</p>
+<a href="upload.html">فتح رفع الصور</a>
+</div>
+
+<div class="card">
+<h3>رموز أعطال DTC</h3>
+<p>البحث عن رموز الأعطال ومعرفة وصفها.</p>
+<a href="technical-reference.html">فتح مرجع الأعطال</a>
+</div>
+
+<div class="card">
+<h3>كتالوج قطع الغيار</h3>
+<p>الوصول إلى كتالوج قطع الغيار المسجل في النظام.</p>
+<a href="technical-reference.html">فتح الكتالوج</a>
+</div>
+
+<div class="card">
+<h3>إدارة الموظفين والصلاحيات</h3>
+<p>إدارة حسابات الموظفين وصلاحيات الوصول.</p>
+<a href="index.html">بوابة تسجيل الدخول</a>
+</div>
+
+</section>
+
+<div class="note">
+<strong>تنبيه:</strong>
+هذه الصفحة بوابة للوصول إلى الأقسام. يجب رفع ملفات الأقسام وربطها بقاعدة بيانات Supabase والتحقق من صلاحيات الدخول قبل اعتبار النظام جاهزاً للاستخدام.
+</div>
+
+</main>
+
+<footer>
+جميع الحقوق محفوظة © مركز الشامسي لصيانة السيارات
+</footer>
+
+</body>
+</html>
