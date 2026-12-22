@@ -1125,7 +1125,7 @@ function localDateValue(){const d=new Date();return [d.getFullYear(),String(d.ge
 function quoteDateDisplay(value){if(!value)return new Date().toLocaleDateString('ar-SA-u-ca-gregory');const p=value.split('-').map(Number);if(p.length!==3||!p[0]||!p[1]||!p[2])return new Date().toLocaleDateString('ar-SA-u-ca-gregory');return new Date(p[0],p[1]-1,p[2]).toLocaleDateString('ar-SA-u-ca-gregory')}
 
 const LABOR_SUPABASE_URL='https://woxjzunzkjgdnasesvnv.supabase.co';
-const LABOR_SUPABASE_KEY='sb_publishable_MbCbKlhymlQ0M90DfeHZGG_FaEiKv4n';
+const LABOR_SUPABASE_KEY='sb_publishable_MbCbKlhymlQ0M90DfeHZGg_FaEiKv4n';
 const laborDb=window.supabase.createClient(LABOR_SUPABASE_URL,LABOR_SUPABASE_KEY);
 async function saveQuoteToDatabase(){
  const {data:sd,error:se}=await laborDb.auth.getSession();
