@@ -1145,6 +1145,15 @@ function quoteDateDisplay(value){if(!value)return new Date().toLocaleDateString(
 const LABOR_SUPABASE_URL='https://woxjzunzkjgdnasesvnv.supabase.co';
 const LABOR_SUPABASE_KEY='sb_publishable_MbCbKlhymlQ0M90DfeHZGg_FaEiKv4n';
 const laborDb=window.supabase.createClient(LABOR_SUPABASE_URL,LABOR_SUPABASE_KEY);
+function randomPublicQuoteToken(){
+ const bytes=new Uint8Array(32);crypto.getRandomValues(bytes);
+ return Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
+}
+async function sha256Hex(value){
+ const bytes=new TextEncoder().encode(value);
+ const digest=await crypto.subtle.digest('SHA-256',bytes);
+ return Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
+}
 async function saveQuoteToDatabase(){
  const {data:sd,error:se}=await laborDb.auth.getSession();
  const user=sd?.session?.user;
@@ -1204,8 +1213,19 @@ async function saveQuoteToDatabase(){
  const expires=new Date(Date.now()+24*60*60*1000).toISOString();
  const tokenSave=await laborDb.from('vehicle_photo_upload_tokens').insert({token,quote_id:q.data.id,expires_at:expires});
  if(tokenSave.error){await laborDb.from('admin_quote_items').delete().eq('quote_id',q.data.id);await laborDb.from('admin_quotes').delete().eq('id',q.data.id);if(createdVehicle)await laborDb.from('admin_vehicles').delete().eq('id',vehicle.id);throw new Error('تعذر إنشاء رابط صور هذه التسعيرة وتم التراجع عن الحفظ: '+tokenSave.error.message);}
+ const publicToken=randomPublicQuoteToken();
+ const tokenHash=await sha256Hex(publicToken);
+ const publicTokenSave=await laborDb.from('public_quote_tokens').insert({quote_id:q.data.id,token_hash:tokenHash});
+ if(publicTokenSave.error){
+  await laborDb.from('vehicle_photo_upload_tokens').delete().eq('token',token);
+  await laborDb.from('admin_quote_items').delete().eq('quote_id',q.data.id);
+  await laborDb.from('admin_quotes').delete().eq('id',q.data.id);
+  if(createdVehicle)await laborDb.from('admin_vehicles').delete().eq('id',vehicle.id);
+  throw new Error('تعذر إنشاء رمز QR الآمن للتسعيرة وتم التراجع عن الحفظ: '+publicTokenSave.error.message);
+ }
  const uploadUrl=new URL('upload.html',location.href);uploadUrl.searchParams.set('token',token);
- return {quoteNo:'SH-'+String(q.data.quote_no).padStart(6,'0'),quoteId:q.data.id,uploadUrl:uploadUrl.href,vehicleId:vehicle.id};
+ const publicQuoteUrl=new URL('quote-view.html',location.href);publicQuoteUrl.searchParams.set('token',publicToken);
+ return {quoteNo:'SH-'+String(q.data.quote_no).padStart(6,'0'),quoteId:q.data.id,uploadUrl:uploadUrl.href,publicQuoteUrl:publicQuoteUrl.href,vehicleId:vehicle.id};
 }
 function rateQrTarget(){
  const url=new URL('labor.html',location.href);url.searchParams.set('tab','rates');
@@ -1216,8 +1236,7 @@ function quoteQrTarget(savedRecord){
  return savedRecord?.uploadUrl||'';
 }
 function printQuoteQrTarget(savedRecord){
- if(!savedRecord?.quoteId)return '';
- return new URL('quote-view.html?quote='+encodeURIComponent(savedRecord.quoteId),location.href).href;
+ return savedRecord?.publicQuoteUrl||'';
 }
 function qrImageUrl(value,size=180){return 'https://api.qrserver.com/v1/create-qr-code/?size='+size+'x'+size+'&margin=8&data='+encodeURIComponent(value)}
 function updateQuoteQr(savedRecord){
