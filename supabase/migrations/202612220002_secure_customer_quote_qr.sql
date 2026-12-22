@@ -9,7 +9,7 @@ create table if not exists public.public_quote_tokens (
 );
 
 alter table public.public_quote_tokens enable row level security;
-revoke all on public.public_quote_tokens from anon, public;
+revoke all on public.public_quote_tokens from anon, public, authenticated;
 grant insert on public.public_quote_tokens to authenticated;
 drop policy if exists public_quote_tokens_staff_insert on public.public_quote_tokens;
 create policy public_quote_tokens_staff_insert
