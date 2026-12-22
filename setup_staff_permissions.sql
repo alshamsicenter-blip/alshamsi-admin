@@ -1,4 +1,5 @@
 -- صلاحيات إدارة الموظفين: نفّذ مرة واحدة في Supabase SQL Editor
+alter table public.staff_profiles add column if not exists permissions jsonb not null default '{}'::jsonb;
 -- تعتمد على الأعمدة الموجودة في staff_profiles: user_id, full_name, role, active.
 create or replace function public.is_active_manager()
 returns boolean
