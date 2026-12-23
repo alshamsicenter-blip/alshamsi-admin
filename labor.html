@@ -1145,6 +1145,21 @@ function quoteDateDisplay(value){if(!value)return new Date().toLocaleDateString(
 const LABOR_SUPABASE_URL='https://woxjzunzkjgdnasesvnv.supabase.co';
 const LABOR_SUPABASE_KEY='sb_publishable_MbCbKlhymlQ0M90DfeHZGg_FaEiKv4n';
 const laborDb=window.supabase.createClient(LABOR_SUPABASE_URL,LABOR_SUPABASE_KEY);
+function randomPublicQuoteToken(){
+ const bytes=new Uint8Array(32);crypto.getRandomValues(bytes);
+ return Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
+}
+async function sha256Hex(value){
+ const bytes=new TextEncoder().encode(value);
+ const digest=await crypto.subtle.digest('SHA-256',bytes);
+ return Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
+}
+async function cleanupQuotePhotoFiles(quoteId){
+ const {data:photos}=await laborDb.from('quote_vehicle_photos').select('storage_path').eq('quote_id',quoteId);
+ const paths=(photos||[]).map(p=>p.storage_path).filter(Boolean);
+ if(paths.length)await laborDb.storage.from('vehicle-photos').remove(paths);
+ await laborDb.from('quote_vehicle_photos').delete().eq('quote_id',quoteId);
+}
 async function saveQuoteToDatabase(){
  const {data:sd,error:se}=await laborDb.auth.getSession();
  const user=sd?.session?.user;
@@ -1184,28 +1199,51 @@ async function saveQuoteToDatabase(){
  quoteCart.forEach(item=>{
   const a=getQuoteLineAmounts(item,v),desc=String(a.job?.name||item.name||item.code||'عمل صيانة');
   if(a.laborLine!==null)items.push({quote_id:q.data.id,item_type:'labor',code:String(item.code||''),description:desc,quantity:a.qty,unit_price:Number(a.laborUnit||0)});
-  if(a.partsLine>0)items.push({quote_id:q.data.id,item_type:'parts',code:String(item.code||''),description:String(item.partsDescription||'قطع غيار — '+desc),quantity:a.qty,unit_price:Number(a.partsUnit||0)});
+  if(a.partsLine>0)items.push({quote_id:q.data.id,item_type:'part',code:String(item.code||''),description:String(item.partsDescription||'قطع غيار — '+desc),quantity:a.qty,unit_price:Number(a.partsUnit||0)});
  });
  if(items.length){const saved=await laborDb.from('admin_quote_items').insert(items);if(saved.error){await laborDb.from('admin_quotes').delete().eq('id',q.data.id);if(createdVehicle)await laborDb.from('admin_vehicles').delete().eq('id',vehicle.id);throw new Error('تعذر حفظ بنود التسعيرة وتم التراجع عن الحفظ: '+saved.error.message);}}
  if(pendingQuoteCarPhotos.length){
-  for(const file of pendingQuoteCarPhotos){
-   const ext=(file.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'')||'jpg';
-   const path=q.data.id+'/'+Date.now()+'-'+crypto.randomUUID()+'.'+ext;
-   if(!file.type.startsWith('image/'))throw new Error('الملف ليس صورة: '+file.name);
-   if(file.size>12*1024*1024)throw new Error('حجم الصورة أكبر من 12MB: '+file.name);
-   const uploaded=await laborDb.storage.from('vehicle-photos').upload(path,file,{upsert:false,contentType:file.type||'image/jpeg'});
-   if(uploaded.error)throw new Error('فشل رفع الصورة إلى مخزن vehicle-photos ('+file.name+'): '+uploaded.error.message);
-   const linked=await laborDb.from('quote_vehicle_photos').insert({quote_id:q.data.id,storage_path:path,public_url:path,file_name:file.name}).select('id').single();
-   if(linked.error||!linked.data?.id){throw new Error('وصلت الصورة إلى التخزين لكن لم تُسجّل في جدول ربط الصور. يلزم تفعيل صلاحية INSERT على quote_vehicle_photos للموظف. الخطأ: '+(linked.error?.message||'لم يرجع رقم سجل')+' | مسار الملف: '+path);}
+  const uploadedPhotoPaths=[];
+  try{
+   for(const file of pendingQuoteCarPhotos){
+    const ext=(file.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'')||'jpg';
+    const path=q.data.id+'/'+Date.now()+'-'+crypto.randomUUID()+'.'+ext;
+    if(!file.type.startsWith('image/'))throw new Error('الملف ليس صورة: '+file.name);
+    if(file.size>12*1024*1024)throw new Error('حجم الصورة أكبر من 12MB: '+file.name);
+    const uploaded=await laborDb.storage.from('vehicle-photos').upload(path,file,{upsert:false,contentType:file.type||'image/jpeg'});
+    if(uploaded.error)throw new Error('فشل رفع الصورة إلى مخزن vehicle-photos ('+file.name+'): '+uploaded.error.message);
+    uploadedPhotoPaths.push(path);
+    const linked=await laborDb.from('quote_vehicle_photos').insert({quote_id:q.data.id,storage_path:path,public_url:path,file_name:file.name}).select('id').single();
+    if(linked.error||!linked.data?.id)throw new Error('تم رفع الصورة لكن تعذر ربطها بالتسعيرة: '+(linked.error?.message||'لم يرجع رقم سجل')+' | '+path);
+   }
+   pendingQuoteCarPhotos=[];$('quoteCarPhotosPreview').textContent='تم رفع الصور وربطها بالتسعيرة وملف السيارة.';
+  }catch(photoError){
+   if(uploadedPhotoPaths.length)await laborDb.storage.from('vehicle-photos').remove(uploadedPhotoPaths);
+   await laborDb.from('quote_vehicle_photos').delete().eq('quote_id',q.data.id);
+   await laborDb.from('admin_quote_items').delete().eq('quote_id',q.data.id);
+   await laborDb.from('admin_quotes').delete().eq('id',q.data.id);
+   if(createdVehicle)await laborDb.from('admin_vehicles').delete().eq('id',vehicle.id);
+   throw new Error('تعذر إكمال حفظ التسعيرة وتم التراجع عن السجل والصور: '+photoError.message);
   }
-  pendingQuoteCarPhotos=[];$('quoteCarPhotosPreview').textContent='تم رفع الصور وربطها بالتسعيرة وملف السيارة.';
  }
  const token=crypto.randomUUID().replace(/-/g,'');
  const expires=new Date(Date.now()+24*60*60*1000).toISOString();
  const tokenSave=await laborDb.from('vehicle_photo_upload_tokens').insert({token,quote_id:q.data.id,expires_at:expires});
- if(tokenSave.error){await laborDb.from('admin_quote_items').delete().eq('quote_id',q.data.id);await laborDb.from('admin_quotes').delete().eq('id',q.data.id);if(createdVehicle)await laborDb.from('admin_vehicles').delete().eq('id',vehicle.id);throw new Error('تعذر إنشاء رابط صور هذه التسعيرة وتم التراجع عن الحفظ: '+tokenSave.error.message);}
+ if(tokenSave.error){await cleanupQuotePhotoFiles(q.data.id);await laborDb.from('admin_quote_items').delete().eq('quote_id',q.data.id);await laborDb.from('admin_quotes').delete().eq('id',q.data.id);if(createdVehicle)await laborDb.from('admin_vehicles').delete().eq('id',vehicle.id);throw new Error('تعذر إنشاء رابط صور هذه التسعيرة وتم التراجع عن الحفظ: '+tokenSave.error.message);}
+ const publicToken=randomPublicQuoteToken();
+ const tokenHash=await sha256Hex(publicToken);
+ const publicTokenSave=await laborDb.from('public_quote_tokens').insert({quote_id:q.data.id,token_hash:tokenHash});
+ if(publicTokenSave.error){
+  await cleanupQuotePhotoFiles(q.data.id);
+  await laborDb.from('vehicle_photo_upload_tokens').delete().eq('token',token);
+  await laborDb.from('admin_quote_items').delete().eq('quote_id',q.data.id);
+  await laborDb.from('admin_quotes').delete().eq('id',q.data.id);
+  if(createdVehicle)await laborDb.from('admin_vehicles').delete().eq('id',vehicle.id);
+  throw new Error('تعذر إنشاء رمز QR الآمن للتسعيرة وتم التراجع عن الحفظ: '+publicTokenSave.error.message);
+ }
  const uploadUrl=new URL('upload.html',location.href);uploadUrl.searchParams.set('token',token);
- return {quoteNo:'SH-'+String(q.data.quote_no).padStart(6,'0'),quoteId:q.data.id,uploadUrl:uploadUrl.href,vehicleId:vehicle.id};
+ const publicQuoteUrl=new URL('quote-view.html',location.href);publicQuoteUrl.searchParams.set('token',publicToken);
+ return {quoteNo:'SH-'+String(q.data.quote_no).padStart(6,'0'),quoteId:q.data.id,uploadUrl:uploadUrl.href,publicQuoteUrl:publicQuoteUrl.href,vehicleId:vehicle.id};
 }
 function rateQrTarget(){
  const url=new URL('labor.html',location.href);url.searchParams.set('tab','rates');
@@ -1216,8 +1254,7 @@ function quoteQrTarget(savedRecord){
  return savedRecord?.uploadUrl||'';
 }
 function printQuoteQrTarget(savedRecord){
- if(!savedRecord?.quoteId)return '';
- return new URL('quote-view.html?quote='+encodeURIComponent(savedRecord.quoteId),location.href).href;
+ return savedRecord?.publicQuoteUrl||'';
 }
 function qrImageUrl(value,size=180){return 'https://api.qrserver.com/v1/create-qr-code/?size='+size+'x'+size+'&margin=8&data='+encodeURIComponent(value)}
 function updateQuoteQr(savedRecord){
@@ -1288,10 +1325,11 @@ function printQuote(savedRecord){
   ${savedRecord?.photos?.length?`<section class="notes"><b>صور السيارة المرفقة بالتسعيرة</b><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px">${savedRecord.photos.map(p=>`<div><img src="${p.url}" alt="${esc(p.name)}" style="width:100%;height:38mm;object-fit:contain;border:1px solid #dbe3eb;border-radius:6px"><div style="font-size:8px">${esc(p.name)}</div></div>`).join('')}</div></section>`:''}
  <div class="foot">نشكركم على ثقتكم — ${esc(centerName)} ${s.phone?' | '+esc(s.phone):''}</div>
  <section style="display:flex;align-items:center;justify-content:center;gap:12px;margin:8mm auto 0;padding:4mm;border:1px solid #cbd5e1;border-radius:3mm;max-width:100mm;page-break-inside:avoid">
-  <img src="${qrImageUrl(printQuoteQrTarget(savedRecord),220)}" style="width:28mm;height:28mm;object-fit:contain" alt="QR بيانات التسعيرة">
-  <div style="font-size:10px;line-height:1.8"><b>بيانات التسعيرة ${esc(qno)}</b><br>امسح الرمز لفتح هذه التسعيرة المحفوظة في الأرشيف.</div>
+  <div id="customerQuoteQr" style="width:28mm;height:28mm;display:grid;place-items:center" aria-label="QR بيانات التسعيرة"></div>
+  <div style="font-size:10px;line-height:1.8"><b>بيانات التسعيرة ${esc(qno)}</b><br>امسح الرمز لعرض التسعيرة المحفوظة — للقراءة فقط.</div>
  </section>
- <script>window.onload=()=>window.print()<\/script></body></html>`);
+ <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"><\/script>
+ <script>window.onload=()=>{try{new QRCode(document.getElementById("customerQuoteQr"),{text:${JSON.stringify(printQuoteQrTarget(savedRecord))},width:160,height:160,correctLevel:QRCode.CorrectLevel.M});setTimeout(()=>window.print(),500)}catch(e){document.getElementById("customerQuoteQr").textContent="تعذر إنشاء رمز QR";}};<\/script></body></html>`);
  w.document.close();
 }
 // VIN image recognition (camera capture / image upload). OCR runs locally in the browser.
@@ -1430,7 +1468,7 @@ async function uploadRateCarPhotos(files){
   const up=await laborDb.storage.from('vehicle-photos').upload(path,file,{upsert:false,contentType:file.type||'image/jpeg'});
   if(up.error){$('rateCarPhotosStatus').textContent='تعذر رفع الصورة: '+up.error.message;return;}
   const linked=await laborDb.from('quote_vehicle_photos').insert({quote_id:quote.id,storage_path:path,public_url:path,file_name:file.name}).select('id').single();
-  if(linked.error){$('rateCarPhotosStatus').textContent='تم رفع الملف لكن تعذر ربطه بالتسعيرة: '+linked.error.message;return;}
+  if(linked.error){await laborDb.storage.from('vehicle-photos').remove([path]);$('rateCarPhotosStatus').textContent='تعذر ربط الصورة بالتسعيرة وتم حذف الملف غير المرتبط: '+linked.error.message;return;}
  }
  $('rateCarPhotosStatus').textContent='تم رفع '+chosen.length+' صورة وربطها بالتسعيرة الأخيرة لهذه السيارة.';
 }
