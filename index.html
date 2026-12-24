@@ -39,6 +39,19 @@ body{display:block;padding:0;background:#f2f5f9}
 .admin-note{margin-top:18px;background:#fff8e8;border:1px solid #f1dfb5;padding:14px;border-radius:10px;font-size:13px;line-height:1.8}
 @media(max-width:760px){.admin-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-head{align-items:flex-start;flex-direction:column}}
 @media(max-width:480px){.admin-grid{grid-template-columns:1fr}.admin-card{min-height:0}}
+.customer-tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:14px 0}
+.customer-tools input{flex:1;min-width:220px}
+.customer-tools button{width:auto;margin:0;padding:10px 14px}
+.customer-summary{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:12px 0;color:#536176;font-size:13px}
+.customer-count{font-weight:bold;color:#193d68}
+.customer-table-wrap{overflow:auto;border:1px solid #e2e7ef;border-radius:10px}
+.customer-table{width:100%;border-collapse:collapse;min-width:580px;background:#fff}
+.customer-table th,.customer-table td{padding:11px 12px;text-align:right;border-bottom:1px solid #edf0f4;font-size:13px}
+.customer-table th{background:#f7f9fc;color:#334155}
+.customer-empty{padding:18px;text-align:center;color:#687386}
+.customer-panel{display:none;margin-top:16px;background:#fff;border:1px solid #e0e6ee;border-radius:13px;padding:20px}
+@media(max-width:600px){.customer-tools input{min-width:100%}.customer-tools button{flex:1}}
+
 </style>
 </head>
 <body>
@@ -69,12 +82,21 @@ body{display:block;padding:0;background:#f2f5f9}
     </div>
     <div class="admin-grid">
       <article class="admin-card"><h3>أجور الصيانة والتسعيرات</h3><p>دليل أعمال الصيانة، أجور اليد حسب السيارة، وإنشاء التسعيرات.</p><a href="labor.html">فتح أجور الصيانة</a></article>
+      <article class="admin-card" id="customerAdminCard" style="display:none"><h3>إدارة العملاء</h3><p>عرض تسجيلات العملاء الفعلية الواردة من نموذج الموقع، مع البحث والتصدير.</p><a href="#" id="openCustomersButton">فتح إدارة العملاء</a></article>
       <article class="admin-card"><h3>واجهة موقع المركز</h3><p>فتح الموقع الإلكتروني العام لمركز الشامسي.</p><a href="https://cosmic-selkie-3cf50c.netlify.app" target="_blank" rel="noopener">فتح الموقع العام</a></article>
       <article class="admin-card"><h3>أرشيف التسعيرات</h3><p>الرجوع إلى التسعيرات السابقة ومراجعة بياناتها.</p><a href="archive.html">فتح الأرشيف</a></article>
       <article class="admin-card"><h3>ملفات السيارات والصور</h3><p>الوصول إلى ملفات المركبات ورفع صور السيارات.</p><a href="vehicles.html">فتح ملفات السيارات</a></article>
       <article class="admin-card"><h3>رموز أعطال DTC والكتالوج</h3><p>البحث في المراجع الفنية وكتالوج قطع الغيار.</p><a href="technical-reference.html">فتح المراجع الفنية</a></article>
       <article class="admin-card"><h3>إدارة الموظفين والصلاحيات</h3><p>إدارة حسابات الموظفين وصلاحيات الوصول.</p><a href="staff.html" id="staffAdminLink">إدارة الموظفين</a></article>
     </div>
+
+    <section class="customer-panel" id="customerPanel" aria-live="polite">
+      <div class="top"><div><h2 style="margin:0;font-size:19px">إدارة العملاء</h2><p class="muted" style="margin:6px 0 0">التسجيلات الحقيقية من نموذج customer-registration.</p></div><span class="pill" id="customerLoadState">لم يتم التحميل</span></div>
+      <div class="customer-tools"><input id="customerSearch" type="search" placeholder="ابحث بالاسم أو رقم الجوال" aria-label="البحث بالاسم أو رقم الجوال"><button id="refreshCustomers" type="button">تحديث البيانات</button><button id="exportCustomers" type="button">تصدير Excel CSV</button></div>
+      <div class="customer-summary"><span>إجمالي العملاء: <strong class="customer-count" id="customerTotal">—</strong></span><span id="customerShown"></span></div>
+      <div class="customer-table-wrap"><table class="customer-table"><thead><tr><th>الاسم</th><th>رقم الجوال</th><th>السيارة</th><th>تاريخ التسجيل</th></tr></thead><tbody id="customerRows"><tr><td colspan="4" class="customer-empty">اضغط تحديث البيانات لجلب التسجيلات.</td></tr></tbody></table></div>
+      <div id="customerNotice" class="notice" role="status"></div>
+    </section>
     <div class="admin-note"><strong>تنبيه:</strong> لا تظهر أقسام التشغيل إلا بعد تسجيل الدخول والتحقق من صلاحيات الموظف.</div>
     <div id="dashNotice" class="notice" role="status"></div>
   </section>
@@ -110,6 +132,8 @@ body{display:block;padding:0;background:#f2f5f9}
     document.getElementById("staffName").textContent = profile.full_name || "موظف المركز";
     document.getElementById("rolePill").textContent =
       profile.role === "manager" ? "مدير النظام" : "موظف";
+    const customerCard = document.getElementById("customerAdminCard");
+    if (customerCard) customerCard.style.display = profile.role === "manager" ? "block" : "none";
   }
 
   async function verifyAndShow(user) {
@@ -158,8 +182,73 @@ body{display:block;padding:0;background:#f2f5f9}
       return;
     }
     showLogin();
+    document.getElementById("customerPanel").style.display = "none";
     message(loginNotice, "تم تسجيل الخروج.", "success");
   });
+
+
+  const customerPanel = document.getElementById("customerPanel");
+  const customerRows = document.getElementById("customerRows");
+  const customerSearch = document.getElementById("customerSearch");
+  const customerNotice = document.getElementById("customerNotice");
+  let customerData = [];
+  function customerMessage(text, type) { customerNotice.textContent = text; customerNotice.className = "notice " + type; }
+  function filteredCustomers() {
+    const q = customerSearch.value.trim().toLocaleLowerCase("ar");
+    if (!q) return customerData;
+    return customerData.filter(c => String(c.name || "").toLocaleLowerCase("ar").includes(q) || String(c.phone || "").toLocaleLowerCase("ar").includes(q));
+  }
+  function renderCustomers() {
+    const rows = filteredCustomers();
+    document.getElementById("customerTotal").textContent = customerData.length.toLocaleString("ar");
+    document.getElementById("customerShown").textContent = "المعروض: " + rows.length.toLocaleString("ar");
+    if (!rows.length) { customerRows.innerHTML = '<tr><td colspan="4" class="customer-empty">لا توجد نتائج مطابقة.</td></tr>'; return; }
+    customerRows.replaceChildren();
+    for (const customer of rows) {
+      const tr = document.createElement("tr");
+      const values = [customer.name || "—", customer.phone || "—", customer.car || "—", customer.created_at ? new Date(customer.created_at).toLocaleDateString("ar-SA") : "—"];
+      for (const value of values) { const td = document.createElement("td"); td.textContent = value; tr.appendChild(td); }
+      customerRows.appendChild(tr);
+    }
+  }
+  async function loadCustomers() {
+    const sessionResult = await client.auth.getSession();
+    const session = sessionResult.data && sessionResult.data.session;
+    if (!session || !session.access_token) { customerMessage("انتهت جلسة الدخول. سجّل الدخول مرة أخرى.", "error"); return; }
+    document.getElementById("customerLoadState").textContent = "جارٍ التحميل...";
+    document.getElementById("refreshCustomers").disabled = true;
+    customerNotice.className = "notice";
+    try {
+      const response = await fetch("/.netlify/functions/customer-registrations", { headers: { authorization: "Bearer " + session.access_token }, cache: "no-store" });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "تعذر تحميل العملاء.");
+      customerData = Array.isArray(result.customers) ? result.customers : [];
+      renderCustomers();
+      document.getElementById("customerLoadState").textContent = "تم التحميل";
+      customerMessage("تم تحميل " + customerData.length.toLocaleString("ar") + " تسجيلاً حقيقياً.", "success");
+    } catch (error) {
+      document.getElementById("customerLoadState").textContent = "تعذر التحميل";
+      customerMessage(error.message || "حدث خطأ أثناء تحميل العملاء.", "error");
+    } finally { document.getElementById("refreshCustomers").disabled = false; }
+  }
+  function csvCell(value) { return '"' + String(value == null ? "" : value).replace(/"/g, '""') + '"'; }
+  function exportCustomers() {
+    const rows = filteredCustomers();
+    const header = ["الاسم", "رقم الجوال", "السيارة", "تاريخ التسجيل"];
+    const lines = [header].concat(rows.map(c => [c.name, c.phone, c.car, c.created_at ? new Date(c.created_at).toLocaleString("ar-SA") : ""])).map(row => row.map(csvCell).join(","));
+    const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a"); link.href = url; link.download = "alshamsi-customers.csv"; link.click(); URL.revokeObjectURL(url);
+  }
+  document.getElementById("openCustomersButton").addEventListener("click", event => {
+    event.preventDefault();
+    customerPanel.style.display = customerPanel.style.display === "block" ? "none" : "block";
+    if (customerPanel.style.display === "block" && customerData.length === 0) loadCustomers();
+    customerPanel.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+  document.getElementById("refreshCustomers").addEventListener("click", loadCustomers);
+  document.getElementById("exportCustomers").addEventListener("click", exportCustomers);
+  customerSearch.addEventListener("input", renderCustomers);
 
   client.auth.getSession().then(({ data, error }) => {
     if (error) {
